@@ -1,0 +1,3 @@
+#!/bin/bash
+a=(); for x in "$@"; do case "$x" in -march=armv8-a) x=-mcpu=generic;; -march=armv8.2-a+dotprod+fp16) x=-mcpu=generic+v8_2a+dotprod+fullfp16;; esac; a+=("$x"); done
+exec python3 -m ziglang c++ -target aarch64-linux-musl "${a[@]}"

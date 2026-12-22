@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+import sys,json,http.server,time,os
+port=int(sys.argv[sys.argv.index('--port')+1])
+P="<!DOCTYPE html><html><head><title>T</title></head><body><button id=b>Add</button><p id=o>0</p><script>"
+Z="</script></body></html>"
+F='```'
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(s,*a):pass
+    def do_GET(s): s.send_response(200);s.end_headers();s.wfile.write(b'{"voices":["Ann_en-American_F_1","Asha_hi-Indian_F_1"]}' if s.path=='/props' else b'ok')
+    def do_POST(s):
+        b=json.loads(s.rfile.read(int(s.headers['Content-Length'])))
+        if s.path=='/v1/audio/speech':
+            open(os.path.join(os.path.dirname(__file__),'log.jsonl'),'a').write(json.dumps(b)+'\n');import struct;d=b'\0'*1600;s.send_response(200);s.end_headers();s.wfile.write(b'RIFF'+struct.pack('<I',36+len(d))+b'WAVEfmt '+struct.pack('<IHHIIHH',16,1,1,16000,32000,2,16)+b'data'+struct.pack('<I',len(d))+d);return
+        m=b['messages'];l=m[-1]['content'];q=m[1]['content'] if len(m)>1 else l
+        open(os.path.join(os.path.dirname(__file__),'log.jsonl'),'a').write(json.dumps({'max':b['max_tokens'],'temp':b.get('temperature'),'n':len(m),'last':l[:400]})+'\n')
+        fix='I tested this code' in l
+        js=lambda x:f"A counter page.\n\n{F}html\n{P}{x}{Z}\n{F}\nOpen it."
+        good="let n=0;document.getElementById('b').onclick=()=>{n++;document.getElementById('o').textContent=n}"
+        if 'Continue with' in l: t="    return a+b\nprint(add(1,2))\n"+F+"\nRun it."
+        elif q.startswith('counter'): t=js(good if fix else "let n=0;button.onclick=()=>n++;")
+        elif q.startswith('loop'): t=js(good if fix else "let i=0;while(i>=0){i++}")
+        elif q.startswith('hostile'): t=js("let r=[];try{r.push('P:'+parent.document.title)}catch(e){r.push('parent blocked')}try{r.push('C:'+document.cookie)}catch(e){r.push('cookie blocked')}fetch('/api/state').then(x=>{document.getElementById('o').textContent=r+' FETCH OK'},()=>{document.getElementById('o').textContent=r+' fetch blocked'})")
+        elif q.startswith('cdn'): t=js(good) if fix else js("").replace('<title>','<script src="https://cdn.example.com/x.js"></script><title>')
+        elif q.startswith('split'): t=f"Three files.\n\n{F}html index.html\n<!DOCTYPE html><html><head><link rel=\"stylesheet\" href=\"style.css\"></head><body><p id=o>a</p><script src=\"app.js\"></script></body></html>\n{F}\n\n{F}css style.css\n#o{{color:rgb(1,2,3)}}\n{F}\n\n{F}js app.js\nfor(const x of ['q']){{document.getElementById('o').textContent='joined'}}\n{F}\n"
+        elif q.startswith('python'): t=f"Adds.\n\n{F}python\ndef add(a,b){':' if fix else ''}\n    return a+b\n{F}\n"
+        elif q.startswith('long'): t=f"Adds.\n\n{F}python add.py\ndef add(a,b):\n    ret"
+        elif q.startswith('never'): t=js("oops();")
+        else: t="ok. "+("SKILL" if "gifted story" in m[0]["content"] else "plain")
+        s.send_response(200);s.end_headers()
+        for i in range(0,len(t),40): s.wfile.write(('data: '+json.dumps({'choices':[{'delta':{'content':t[i:i+40]}}]})+'\n\n').encode());s.wfile.flush()
+        s.wfile.write(('data: '+json.dumps({'choices':[{'delta':{},'finish_reason':'stop'}],'timings':{'predicted_n':50,'predicted_per_second':20}})+'\n\ndata: [DONE]\n\n').encode())
+http.server.ThreadingHTTPServer(('127.0.0.1',port),H).serve_forever()

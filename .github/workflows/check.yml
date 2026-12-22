@@ -1,0 +1,15 @@
+name: check
+on: [push, pull_request]
+permissions: {contents: read}
+jobs:
+  core:
+    strategy: {matrix: {os: [ubuntu-latest, windows-latest]}}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version-file: core/go.mod, cache: false}
+      - run: go vet ./...
+        working-directory: core
+      - run: go test -count=1 ./...
+        working-directory: core

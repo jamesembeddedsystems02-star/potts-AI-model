@@ -1,0 +1,12 @@
+build/
+engine/
+signing/
+core/enginefiles/
+tests/run/
+tests/potts
+*.gguf
+*.apk
+*.exe
+__pycache__/
+tests/potts_lib
+*.jsonl
