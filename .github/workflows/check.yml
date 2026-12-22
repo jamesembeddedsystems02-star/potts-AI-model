@@ -13,3 +13,15 @@ jobs:
         working-directory: core
       - run: go test -count=1 ./...
         working-directory: core
+      - name: Start the app and open its page
+        shell: bash
+        working-directory: core
+        run: |
+          go build -o potts-ci.exe .
+          mkdir -p data engine
+          ./potts-ci.exe -headless -data data -engine engine -token citoken -ui 127.0.0.1:7799 > out.txt 2>&1 &
+          for i in $(seq 20); do grep -q READY out.txt && break; sleep 1; done
+          cat out.txt
+          curl -sf -H "X-Potts: citoken" http://127.0.0.1:7799/api/state | grep -q '"version"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7799/api/state)" = 403
+          curl -sf -H "X-Potts: citoken" -d '{}' http://127.0.0.1:7799/api/do/quit

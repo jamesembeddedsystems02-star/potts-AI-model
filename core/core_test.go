@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -46,7 +47,7 @@ func TestIdentityIsStable(t *testing.T) {
 	if err != nil || a != b || len(a) != 64 {
 		t.Fatal(a, b, err)
 	}
-	if st, _ := os.Stat(filepath.Join(d, "identity.pem")); st.Mode().Perm() != 0o600 {
+	if st, _ := os.Stat(filepath.Join(d, "identity.pem")); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 { // Windows protects it through the user's profile folder instead
 		t.Fatal("identity must be private", st.Mode())
 	}
 }
